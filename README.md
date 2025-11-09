@@ -15,20 +15,19 @@ A full-stack machine learning web application for predicting house prices with u
 
 ## 🚀 Live Demo
 
-[View Live Demo](#) _(Add your deployed link here)_
+[View Live Demo]
 
-## 📸 Screenshots
 
-### Landing Page
+Landing Page
 Beautiful gradient landing page with login/register options
 
-### Dashboard
+Dashboard
 Upload CSV files and get instant predictions
 
-### Results
+Results
 Comprehensive visualizations and AI-powered recommendations
 
-## 🛠️ Technologies Used
+ 🛠️ Technologies Used
 
 - **Frontend**: React 18, Tailwind CSS
 - **Data Processing**: Papa Parse (CSV), SheetJS (Excel)
