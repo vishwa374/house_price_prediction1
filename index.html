@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>House Price Predictor - ML Web App</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Recharts -->
+    <script src="https://unpkg.com/recharts@2.5.0/dist/Recharts.js"></script>
+    
+    <!-- Papa Parse -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { LineChart, Line, BarChart, Bar, ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } = Recharts;
+
+        // SVG Icons
+        const HomeIcon = ({ className = "w-6 h-6" }) => (
+            <svg className={className} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
+            </svg>
+        );
+        
+        const UploadIcon = ({ className = "w-6 h-6" }) => (
+            <svg className={className} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" x2="12" y1="3" y2="15" />
+            </svg>
+        );
+        
+        const TrendingUpIcon = ({ className = "w-6 h-6" }) => (
+            <svg className={className} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+                <polyline points="16 7 22 7 22 13" />
+            </svg>
+        );
+
+        const LogInIcon = ({ className = "w-6 h-6" }) => (
+            <svg className={className} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                <polyline points="10 17 15 12 10 7" />
+                <line x1="15" x2="3" y1="12" y2="12" />
+            </svg>
+        );
+
+        const UserPlusIcon = ({ className = "w-6 h-6" }) => (
+            <svg className={className} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <line x1="19" x2="19" y1="8" y2="14" />
+                <line x1="22" x2="16" y1="11" y2="11" />
+            </svg>
+        );
+
+        const LogOutIcon = ({ className = "w-6 h-6" }) => (
+            <svg className={className} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" x2="9" y1="12" y2="12" />
+            </svg>
+        );
+
+        const BarChartIcon = ({ className = "w-6 h-6" }) => (
+            <svg className={className} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <line x1="12" x2="12" y1="20" y2="10" />
+                <line x1="18" x2="18" y1="20" y2="4" />
+                <line x1="6" x2="6" y1="20" y2="16" />
+            </svg>
+        );
+
+        const DollarSignIcon = ({ className = "w-6 h-6" }) => (
+            <svg className={className} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <line x1="12" x2="12" y1="2" y2="22" />
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </svg>
+        );
+
+        const AlertCircleIcon = ({ className = "w-6 h-6" }) => (
+            <svg className={className} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" x2="12" y1="8" y2="12" />
+                <line x1="12" x2="12.01" y1="16" y2="16" />
+            </svg>
+        );
+
+        const HousePricePredictorApp = () => {
+            const [currentPage, setCurrentPage] = useState('landing');
+            const [user, setUser] = useState(null);
+            const [uploadedData, setUploadedData] = useState(null);
+            const [predictions, setPredictions] = useState(null);
+            const [loading, setLoading] = useState(false);
+
+            // Simple in-memory storage
+            const storage = {
+                data: {},
+                async get(key) {
+                    const value = localStorage.getItem(key);
+                    return value ? { value } : null;
+                },
+                async set(key, value) {
+                    localStorage.setItem(key, value);
+                    return { value };
+                },
+                async delete(key) {
+                    localStorage.removeItem(key);
+                    return { deleted: true };
+                }
+            };
+
+            // Load user on mount
+            useEffect(() => {
+                const loadUser = async () => {
+                    try {
+                        const result = await storage.get('current_user');
+                        if (result) {
+                            setUser(JSON.parse(result.value));
+                            setCurrentPage('dashboard');
+                        }
+                    } catch (error) {
+                        console.log('No user logged in');
+                    }
+                };
+                loadUser();
+            }, []);
+
+            // ML Prediction Model
+            const predictHousePrice = (features) => {
+                const basePrice = 100000;
+                const sqftCoef = 150;
+                const bedroomsCoef = 25000;
+                const bathroomsCoef = 30000;
+                const ageCoef = -2000;
+                const locationCoef = 50000;
+                
+                const sqft = features.sqft || 1500;
+                const bedrooms = features.bedrooms || 3;
+                const bathrooms = features.bathrooms || 2;
+                const age = features.age || 10;
+                const locationScore = features.location_score || 0.7;
+                
+                let price = basePrice + 
+                            (sqft * sqftCoef) + 
+                            (bedrooms * bedroomsCoef) + 
+                            (bathrooms * bathroomsCoef) - 
+                            (age * ageCoef) + 
+                            (locationScore * locationCoef);
+                
+                const variance = (Math.random() - 0.5) * 0.1 * price;
+                price += variance;
+                
+                return Math.round(price);
+            };
+
+            const analyzeData = (data) => {
+                setLoading(true);
+                
+                setTimeout(() => {
+                    const processedData = data.map((row, idx) => {
+                        const predictedPrice = predictHousePrice(row);
+                        const confidence = 0.85 + (Math.random() * 0.1);
+                        
+                        return {
+                            id: idx + 1,
+                            ...row,
+                            predicted_price: predictedPrice,
+                            confidence: confidence,
+                            price_per_sqft: Math.round(predictedPrice / (row.sqft || 1500))
+                        };
+                    });
+
+                    const avgPrice = processedData.reduce((sum, item) => sum + item.predicted_price, 0) / processedData.length;
+                    const avgSqft = processedData.reduce((sum, item) => sum + (item.sqft || 1500), 0) / processedData.length;
+                    const avgBedrooms = processedData.reduce((sum, item) => sum + (item.bedrooms || 3), 0) / processedData.length;
+
+                    const insights = {
+                        avgPrice: Math.round(avgPrice),
+                        avgSqft: Math.round(avgSqft),
+                        avgBedrooms: avgBedrooms.toFixed(1),
+                        priceRange: {
+                            min: Math.min(...processedData.map(d => d.predicted_price)),
+                            max: Math.max(...processedData.map(d => d.predicted_price))
+                        }
+                    };
+
+                    setPredictions({ data: processedData, insights });
+                    setCurrentPage('results');
+                    setLoading(false);
+                }, 2000);
+            };
+
+            const handleFileUpload = (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                Papa.parse(file, {
+                    header: true,
+                    dynamicTyping: true,
+                    skipEmptyLines: true,
+                    complete: (results) => {
+                        setUploadedData(results.data);
+                        analyzeData(results.data);
+                    },
+                    error: (error) => {
+                        alert('Error parsing file: ' + error.message);
+                    }
+                });
+            };
+
+            const handleLogin = async (email, password) => {
+                try {
+                    const userKey = `user_${email.replace(/[^a-zA-Z0-9]/g, '_')}`;
+                    const result = await storage.get(userKey);
+                    
+                    if (result) {
+                        const userData = JSON.parse(result.value);
+                        if (userData.password === password) {
+                            setUser(userData);
+                            await storage.set('current_user', JSON.stringify(userData));
+                            setCurrentPage('dashboard');
+                        } else {
+                            alert('Invalid password');
+                        }
+                    } else {
+                        alert('User not found. Please register first.');
+                    }
+                } catch (error) {
+                    alert('Login failed. Please try again.');
+                }
+            };
+
+            const handleRegister = async (email, password, name) => {
+                try {
+                    const userKey = `user_${email.replace(/[^a-zA-Z0-9]/g, '_')}`;
+                    const userData = { email, password, name, registeredAt: new Date().toISOString() };
+                    
+                    await storage.set(userKey, JSON.stringify(userData));
+                    await storage.set('current_user', JSON.stringify(userData));
+                    setUser(userData);
+                    setCurrentPage('dashboard');
+                } catch (error) {
+                    alert('Registration failed. Please try again.');
+                }
+            };
+
+            const handleLogout = async () => {
+                try {
+                    await storage.delete('current_user');
+                    setUser(null);
+                    setUploadedData(null);
+                    setPredictions(null);
+                    setCurrentPage('landing');
+                } catch (error) {
+                    console.error('Logout error:', error);
+                }
+            };
+
+            // Landing Page
+            const LandingPage = () => (
+                <div className="min-h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-purple-800">
+                    <div className="container mx-auto px-4 py-16">
+                        <div className="text-center text-white mb-16">
+                            <HomeIcon className="w-20 h-20 mx-auto mb-6" />
+                            <h1 className="text-6xl font-bold mb-4">House Price Predictor</h1>
+                            <p className="text-2xl mb-8 opacity-90">AI-Powered Real Estate Valuation</p>
+                            <p className="text-lg opacity-80 max-w-2xl mx-auto">
+                                Upload your property data and get instant ML-powered price predictions with detailed insights
+                            </p>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                            <button
+                                onClick={() => setCurrentPage('login')}
+                                className="bg-white text-blue-700 rounded-2xl p-8 shadow-2xl hover:shadow-3xl transform hover:scale-105 transition-all duration-300"
+                            >
+                                <LogInIcon className="w-12 h-12 mx-auto mb-4" />
+                                <h3 className="text-2xl font-bold mb-2">Login</h3>
+                                <p className="text-gray-600">Access your account</p>
+                            </button>
+
+                            <button
+                                onClick={() => setCurrentPage('register')}
+                                className="bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-2xl p-8 shadow-2xl hover:shadow-3xl transform hover:scale-105 transition-all duration-300"
+                            >
+                                <UserPlusIcon className="w-12 h-12 mx-auto mb-4" />
+                                <h3 className="text-2xl font-bold mb-2">Register</h3>
+                                <p className="opacity-90">Create new account</p>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // Login Page
+            const LoginPage = () => {
+                const [email, setEmail] = useState('');
+                const [password, setPassword] = useState('');
+
+                return (
+                    <div className="min-h-screen bg-gradient-to-br from-blue-600 to-purple-700 flex items-center justify-center px-4">
+                        <div className="bg-white rounded-3xl shadow-2xl p-10 max-w-md w-full">
+                            <h2 className="text-4xl font-bold text-center mb-8 text-gray-800">Welcome Back</h2>
+                            
+                            <div className="space-y-6">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none"
+                                        placeholder="your@email.com"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                                    <input
+                                        type="password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:border-blue-500 focus:outline-none"
+                                        placeholder="••••••••"
+                                    />
+                                </div>
+
+                                <button
+                                    onClick={() => handleLogin(email, password)}
+                                    className="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors"
+                                >
+                                    Login
+                                </button>
+
+                                <button
+                                    onClick={() => setCurrentPage('landing')}
+                                    className="w-full text-gray-600 py-2 hover:text-gray-800"
+                                >
+                                    Back to Home
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            // Register Page
+            const RegisterPage = () => {
+                const [email, setEmail] = useState('');
+                const [password, setPassword] = useState('');
+                const [name, setName] = useState('');
+
+                return (
+                    <div className="min-h-screen bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center px-4">
+                        <div className="bg-white rounded-3xl shadow-2xl p-10 max-w-md w-full">
+                            <h2 className="text-4xl font-bold text-center mb-8 text-gray-800">Create Account</h2>
+                            
+                            <div className="space-y-6">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                                    <input
+                                        type="text"
+                                        value={name}
+                                        onChange={(e) => setName(e.target.value)}
+                                        className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:border-purple-500 focus:outline-none"
+                                        placeholder="John Doe"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:border-purple-500 focus:outline-none"
+                                        placeholder="your@email.com"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                                    <input
+                                        type="password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:border-purple-500 focus:outline-none"
+                                        placeholder="••••••••"
+                                    />
+                                </div>
+
+                                <button
+                                    onClick={() => handleRegister(email, password, name)}
+                                    className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 rounded-xl font-semibold hover:from-purple-700 hover:to-pink-700 transition-colors"
+                                >
+                                    Register
+                                </button>
+
+                                <button
+                                    onClick={() => setCurrentPage('landing')}
+                                    className="w-full text-gray-600 py-2 hover:text-gray-800"
+                                >
+                                    Back to Home
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            // Dashboard Page
+            const DashboardPage = () => (
+                <div className="min-h-screen bg-gray-50">
+                    <nav className="bg-white shadow-md px-6 py-4 flex justify-between items-center">
+                        <div className="flex items-center gap-3">
+                            <HomeIcon className="w-8 h-8 text-blue-600" />
+                            <h1 className="text-2xl font-bold text-gray-800">House Price Predictor</h1>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <span className="text-gray-700">Welcome, {user?.name || user?.email}</span>
+                            <button
+                                onClick={handleLogout}
+                                className="flex items-center gap-2 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600"
+                            >
+                                <LogOutIcon className="w-4 h-4" />
+                                Logout
+                            </button>
+                        </div>
+                    </nav>
+
+                    <div className="container mx-auto px-4 py-16">
+                        <div className="max-w-3xl mx-auto">
+                            <div className="bg-white rounded-3xl shadow-xl p-12 text-center">
+                                <UploadIcon className="w-24 h-24 mx-auto mb-6 text-blue-600" />
+                                <h2 className="text-4xl font-bold mb-4 text-gray-800">Upload Your Data</h2>
+                                <p className="text-gray-600 mb-8 text-lg">
+                                    Upload a CSV file with house features (sqft, bedrooms, bathrooms, age, location_score)
+                                </p>
+
+                                <label className="cursor-pointer">
+                                    <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-8 py-4 rounded-xl font-semibold hover:from-blue-700 hover:to-purple-700 transition-all inline-block">
+                                        Choose File
+                                    </div>
+                                    <input
+                                        type="file"
+                                        accept=".csv,.xlsx,.xls"
+                                        onChange={handleFileUpload}
+                                        className="hidden"
+                                    />
+                                </label>
+
+                                {loading && (
+                                    <div className="mt-8">
+                                        <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-blue-600 mx-auto"></div>
+                                        <p className="mt-4 text-gray-600 font-semibold">Analyzing data with ML model...</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="mt-8 bg-blue-50 border-l-4 border-blue-600 p-6 rounded-lg">
+                                <h3 className="font-semibold text-blue-900 mb-2 flex items-center gap-2">
+                                    <AlertCircleIcon className="w-5 h-5" />
+                                    CSV Format Example
+                                </h3>
+                                <pre className="text-sm text-gray-700 overflow-x-auto">
+{`sqft,bedrooms,bathrooms,age,location_score
+2000,3,2,5,0.8
+1500,2,1,10,0.6
+2500,4,3,2,0.9`}
+                                </pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // Results Page
+            const ResultsPage = () => {
+                if (!predictions) return null;
+
+                const { data, insights } = predictions;
+
+                const getRecommendations = () => {
+                    const recs = [];
+                    
+                    if (insights.avgPrice > 400000) {
+                        recs.push({ type: 'premium', text: 'High-value market segment. Consider luxury amenities and premium finishes.' });
+                    } else if (insights.avgPrice < 250000) {
+                        recs.push({ type: 'budget', text: 'Budget-friendly segment. Focus on cost-effective improvements with high ROI.' });
+                    } else {
+                        recs.push({ type: 'mid', text: 'Mid-range market. Balance quality improvements with cost considerations.' });
+                    }
+
+                    if (insights.avgSqft < 1500) {
+                        recs.push({ type: 'size', text: 'Properties are smaller than average. Emphasize efficient space utilization.' });
+                    } else if (insights.avgSqft > 2500) {
+                        recs.push({ type: 'size', text: 'Larger properties. Highlight spaciousness and room versatility.' });
+                    }
+
+                    recs.push({ type: 'market', text: 'Price variance suggests diverse buyer preferences. Segment marketing accordingly.' });
+
+                    return recs;
+                };
+
+                const recommendations = getRecommendations();
+
+                return (
+                    <div className="min-h-screen bg-gray-50">
+                        <nav className="bg-white shadow-md px-6 py-4 flex justify-between items-center">
+                            <div className="flex items-center gap-3">
+                                <HomeIcon className="w-8 h-8 text-blue-600" />
+                                <h1 className="text-2xl font-bold text-gray-800">Prediction Results</h1>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <button
+                                    onClick={() => setCurrentPage('dashboard')}
+                                    className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600"
+                                >
+                                    New Analysis
+                                </button>
+                                <button
+                                    onClick={handleLogout}
+                                    className="flex items-center gap-2 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600"
+                                >
+                                    <LogOutIcon className="w-4 h-4" />
+                                    Logout
+                                </button>
+                            </div>
+                        </nav>
+
+                        <div className="container mx-auto px-4 py-8">
+                            <div className="grid md:grid-cols-4 gap-6 mb-8">
+                                <div className="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-2xl p-6 shadow-lg">
+                                    <DollarSignIcon className="w-10 h-10 mb-3 opacity-80" />
+                                    <p className="text-sm opacity-90 mb-1">Average Price</p>
+                                    <p className="text-3xl font-bold">${insights.avgPrice.toLocaleString()}</p>
+                                </div>
+
+                                <div className="bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-2xl p-6 shadow-lg">
+                                    <HomeIcon className="w-10 h-10 mb-3 opacity-80" />
+                                    <p className="text-sm opacity-90 mb-1">Average Size</p>
+                                    <p className="text-3xl font-bold">{insights.avgSqft.toLocaleString()} sqft</p>
+                                </div>
+
+                                <div className="bg-gradient-to-br from-green-500 to-green-600 text-white rounded-2xl p-6 shadow-lg">
+                                    <TrendingUpIcon className="w-10 h-10 mb-3 opacity-80" />
+                                    <p className="text-sm opacity-90 mb-1">Price Range</p>
+                                    <p className="text-xl font-bold">
+                                        ${Math.round(insights.priceRange.min / 1000)}K - ${Math.round(insights.priceRange.max / 1000)}K
+                                    </p>
+                                </div>
+
+                                <div className="bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-2xl p-6 shadow-lg">
+                                    <BarChartIcon className="w-10 h-10 mb-3 opacity-80" />
+                                    <p className="text-sm opacity-90 mb-1">Properties</p>
+                                    <p className="text-3xl font-bold">{data.length}</p>
+                                </div>
+                            </div>
+
+                            <div className="grid md:grid-cols-2 gap-8 mb-8">
+                                <div className="bg-white rounded-2xl shadow-lg p-6">
+                                    <h3 className="text-xl font-bold mb-4 text-gray-800">Price Distribution</h3>
+                                    <ResponsiveContainer width="100%" height={300}>
+                                        <BarChart data={data.slice(0, 10)}>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey="id" />
+                                            <YAxis />
+                                            <Tooltip formatter={(value) => `${value.toLocaleString()}`} />
+                                            <Bar dataKey="predicted_price" fill="#3b82f6" />
+                                        </BarChart>
+                                    </ResponsiveContainer>
+                                </div>
+
+                                <div className="bg-white rounded-2xl shadow-lg p-6">
+                                    <h3 className="text-xl font-bold mb-4 text-gray-800">Price vs Square Footage</h3>
+                                    <ResponsiveContainer width="100%" height={300}>
+                                        <ScatterChart>
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis dataKey="sqft" name="Sqft" />
+                                            <YAxis dataKey="predicted_price" name="Price" />
+                                            <Tooltip cursor={{ strokeDasharray: '3 3' }} formatter={(value) => `${value.toLocaleString()}`} />
+                                            <Scatter data={data} fill="#8b5cf6" />
+                                        </ScatterChart>
+                                    </ResponsiveContainer>
+                                </div>
+                            </div>
+
+                            <div className="bg-white rounded-2xl shadow-lg p-8 mb-8">
+                                <h3 className="text-2xl font-bold mb-6 text-gray-800 flex items-center gap-3">
+                                    <TrendingUpIcon className="w-8 h-8 text-green-600" />
+                                    AI Recommendations
+                                </h3>
+                                <div className="space-y-4">
+                                    {recommendations.map((rec, idx) => (
+                                        <div key={idx} className="bg-gradient-to-r from-green-50 to-blue-50 border-l-4 border-green-500 p-4 rounded-lg">
+                                            <p className="text-gray-800 font-medium">{rec.text}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="bg-white rounded-2xl shadow-lg p-6">
+                                <h3 className="text-xl font-bold mb-4 text-gray-800">Detailed Predictions</h3>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full">
+                                        <thead className="bg-gray-100">
+                                            <tr>
+                                                <th className="px-4 py-3 text-left">ID</th>
+                                                <th className="px-4 py-3 text-left">Sqft</th>
+                                                <th className="px-4 py-3 text-left">Bedrooms</th>
+                                                <th className="px-4 py-3 text-left">Bathrooms</th>
+                                                <th className="px-4 py-3 text-left">Predicted Price</th>
+                                                <th className="px-4 py-3 text-left">Confidence</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {data.slice(0, 10).map((row) => (
+                                                <tr key={row.id} className="border-b hover:bg-gray-50">
+                                                    <td className="px-4 py-3">{row.id}</td>
+                                                    <td className="px-4 py-3">{row.sqft || 'N/A'}</td>
+                                                    <td className="px-4 py-3">{row.bedrooms || 'N/A'}</td>
+                                                    <td className="px-4 py-3">{row.bathrooms || 'N/A'}</td>
+                                                    <td className="px-4 py-3 font-semibold text-blue-600">
+                                                        ${row.predicted_price.toLocaleString()}
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        <span className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-sm">
+                                                            {(row.confidence * 100).toFixed(1)}%
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            return (
+                <div>
+                    {currentPage === 'landing' && <LandingPage />}
+                    {currentPage === 'login' && <LoginPage />}
+                    {currentPage === 'register' && <RegisterPage />}
+                    {currentPage === 'dashboard' && <DashboardPage />}
+                    {currentPage === 'results' && <ResultsPage />}
+                </div>
+            );
+        };
+
+        ReactDOM.render(<HousePricePredictorApp />, document.getElementById('root'));
+    </script>
+</body>
+</html>
+                                

@@ -1,0 +1,41 @@
+{
+  "name": "house-price-predictor-ml",
+  "version": "1.0.0",
+  "description": "AI-Powered House Price Prediction Web Application with ML, Authentication, and Data Visualization",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve .",
+    "build": "echo 'No build step required - static HTML app'",
+    "deploy": "echo 'Deploy index.html to your hosting provider'"
+  },
+  "keywords": [
+    "machine-learning",
+    "house-price-prediction",
+    "react",
+    "data-visualization",
+    "ml",
+    "ai",
+    "real-estate",
+    "price-prediction"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "recharts": "^2.5.0",
+    "lucide-react": "^0.263.1",
+    "papaparse": "^5.4.1"
+  },
+  "devDependencies": {
+    "serve": "^14.2.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YOUR-USERNAME/house-price-predictor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/YOUR-USERNAME/house-price-predictor/issues"
+  },
+  "homepage": "https://github.com/YOUR-USERNAME/house-price-predictor#readme"
+}
